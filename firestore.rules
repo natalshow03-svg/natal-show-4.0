@@ -1,0 +1,236 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'natalshow03@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    function isValidParticipant(data) {
+      return data.keys().hasAll(['name', 'active'])
+        && data.keys().hasOnly(['name', 'photoUrl', 'active', 'isPresenter', 'createdAt', 'updatedAt'])
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.active is bool
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 400000))
+        && (!('isPresenter' in data) || data.isPresenter is bool)
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidShowState(data) {
+      return data is map
+        && (!('attraction' in data) || (data.attraction is string && data.attraction.size() <= 64))
+        && (!('view' in data) || (data.view is string && data.view in ['presentation', 'proof', 'rules', 'participants', 'scores', 'ranking', 'off']))
+        && (!('status' in data) || (data.status is string && data.status.size() <= 40))
+        && (!('phase' in data) || (data.phase is string && data.phase.size() <= 40))
+        && (!('confirmed' in data) || data.confirmed is bool);
+    }
+
+    function isValidQuizPin(data, pid) {
+      return data.keys().hasAll(['participantId', 'participantName', 'accessCode', 'updatedAt'])
+        && data.keys().hasOnly(['participantId', 'participantName', 'accessCode', 'updatedAt'])
+        && isValidId(data.participantId)
+        && data.participantId == pid
+        && data.participantName is string
+        && data.participantName.size() >= 1
+        && data.participantName.size() <= 80
+        && data.accessCode is string
+        && data.accessCode.matches('^[A-Z0-9]{6,12}$')
+        && data.updatedAt == request.time;
+    }
+
+    function isValidQuizClaim(data, pid) {
+      return data.keys().hasAll(['uid', 'participantId', 'participantName', 'accessCode', 'claimedAt'])
+        && data.keys().hasOnly(['uid', 'participantId', 'participantName', 'accessCode', 'claimedAt'])
+        && isValidId(data.uid)
+        && isValidId(data.participantId)
+        && data.participantId == pid
+        && data.participantName is string
+        && data.participantName.size() >= 1
+        && data.participantName.size() <= 80
+        && data.accessCode is string
+        && data.accessCode.matches('^[A-Z0-9]{6,12}$')
+        && data.claimedAt == request.time;
+    }
+
+    function isValidQuizUserLock(data, uid) {
+      return data.keys().hasAll(['uid', 'participantId', 'participantName', 'lockedAt'])
+        && data.keys().hasOnly(['uid', 'participantId', 'participantName', 'lockedAt'])
+        && isValidId(data.uid)
+        && data.uid == uid
+        && isValidId(data.participantId)
+        && data.participantName is string
+        && data.participantName.size() >= 1
+        && data.participantName.size() <= 80
+        && data.lockedAt == request.time;
+    }
+
+    function isValidQuizResponse(data, responseId) {
+      return data.keys().hasAll(['uid', 'questionId', 'participantId', 'participantName', 'answerIndex', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'questionId', 'participantId', 'participantName', 'answerIndex', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidId(data.questionId)
+        && isValidId(data.participantId)
+        && responseId == data.questionId + '_' + data.participantId
+        && data.participantName is string
+        && data.participantName.size() >= 1
+        && data.participantName.size() <= 80
+        && data.answerIndex is int
+        && data.answerIndex >= 0
+        && data.answerIndex <= 3
+        && data.createdAt == request.time;
+    }
+
+    function isValidScoreRecord(data) {
+      return data.keys().hasAll(['attraction', 'participantId', 'participantName', 'points', 'confirmed', 'createdAt'])
+        && data.attraction is string
+        && data.attraction.size() >= 1
+        && data.attraction.size() <= 64
+        && data.attraction.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(data.participantId)
+        && data.participantName is string
+        && data.participantName.size() >= 1
+        && data.participantName.size() <= 80
+        && (data.points is int || data.points is float)
+        && data.confirmed is bool
+        && data.createdAt == request.time;
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /participants/{participantId} {
+      allow get: if isValidId(participantId);
+      allow list: if true;
+      allow create: if isValidId(participantId) && isAdmin() && isValidParticipant(incoming());
+      allow update: if isValidId(participantId) && isAdmin() && isValidParticipant(incoming());
+      allow delete: if isValidId(participantId) && isAdmin();
+    }
+
+    match /shows/{showId} {
+      allow get: if isValidId(showId);
+      allow list: if true;
+      allow create: if isValidId(showId) && isAdmin() && isValidShowState(incoming());
+      allow update: if isValidId(showId) && isAdmin() && isValidShowState(incoming());
+      allow delete: if isValidId(showId) && isAdmin();
+    }
+
+    match /scores/{scoreId} {
+      allow get: if isValidId(scoreId);
+      allow list: if true;
+      allow create: if isValidId(scoreId) && isAdmin() && isValidScoreRecord(incoming());
+      allow update: if isValidId(scoreId) && isAdmin()
+        && isValidScoreRecord(incoming())
+        && incoming().participantId == existing().participantId
+        && incoming().attraction == existing().attraction;
+      allow delete: if isValidId(scoreId) && isAdmin();
+    }
+
+    match /private/{docId} {
+      allow get: if isValidId(docId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /quizPins/{participantId} {
+      allow get: if isValidId(participantId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(participantId) && isAdmin() && isValidQuizPin(incoming(), participantId);
+      allow delete: if isValidId(participantId) && isAdmin();
+    }
+
+    match /quizClaims/{participantId} {
+      allow get: if isValidId(participantId) && (
+        isAdmin() || (isVerifiedUser() && (resource == null || existing().uid == request.auth.uid))
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(participantId)
+        && isVerifiedUser()
+        && isValidQuizClaim(incoming(), participantId)
+        && incoming().uid == request.auth.uid
+        && exists(/databases/$(database)/documents/participants/$(participantId))
+        && get(/databases/$(database)/documents/participants/$(participantId)).data.active != false
+        && get(/databases/$(database)/documents/participants/$(participantId)).data.isPresenter != true
+        && exists(/databases/$(database)/documents/quizPins/$(participantId))
+        && get(/databases/$(database)/documents/quizPins/$(participantId)).data.accessCode == incoming().accessCode
+        && !exists(/databases/$(database)/documents/quizUserLocks/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/quizUserLocks/$(request.auth.uid)).data.participantId == participantId;
+      allow update: if false;
+      allow delete: if isValidId(participantId) && isAdmin();
+    }
+
+    match /quizUserLocks/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedUser() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isVerifiedUser()
+        && request.auth.uid == uid
+        && isValidQuizUserLock(incoming(), uid)
+        && getAfter(/databases/$(database)/documents/quizClaims/$(incoming().participantId)).data.uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /quizResponses/{responseId} {
+      allow get: if isValidId(responseId) && (
+        isAdmin() || (isVerifiedUser() && (resource == null || existing().uid == request.auth.uid))
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(responseId)
+        && isVerifiedUser()
+        && isValidQuizResponse(incoming(), responseId)
+        && incoming().uid == request.auth.uid
+        && exists(/databases/$(database)/documents/participants/$(incoming().participantId))
+        && get(/databases/$(database)/documents/participants/$(incoming().participantId)).data.active != false
+        && exists(/databases/$(database)/documents/quizClaims/$(incoming().participantId))
+        && get(/databases/$(database)/documents/quizClaims/$(incoming().participantId)).data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/quizUserLocks/$(request.auth.uid))
+        && get(/databases/$(database)/documents/quizUserLocks/$(request.auth.uid)).data.participantId == incoming().participantId
+        && get(/databases/$(database)/documents/shows/quiz).data.phase == 'answering'
+        && incoming().questionId == get(/databases/$(database)/documents/shows/quiz).data.questionId
+        && request.time < get(/databases/$(database)/documents/shows/quiz).data.deadline;
+      allow update: if false;
+      allow delete: if isValidId(responseId) && isAdmin();
+    }
+  }
+}

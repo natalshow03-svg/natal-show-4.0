@@ -1,0 +1,8 @@
+{
+  "name": "Natal Show 2026",
+  "description": "Natal Show 2026 — A 1ª Gincana em Família: painel administrativo, tela pública para Smart TV e portal seguro do Quiz.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

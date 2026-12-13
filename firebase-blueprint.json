@@ -1,0 +1,335 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized event administrator account record.",
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean",
+          "description": "Whether the administrator account is active."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Administrator email address."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Administrator display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        }
+      },
+      "required": ["active"]
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "Event participant or presenter record displayed across Admin and Smart TV.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Participant display name."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 400000,
+          "description": "Optional photo URL or compressed JPEG Data URL."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the participant is active in the event."
+        },
+        "isPresenter": {
+          "type": "boolean",
+          "description": "Marks Marcos Trindade as presenter, excluded from competitive draws."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "active"]
+    },
+    "ShowState": {
+      "title": "ShowState",
+      "description": "Synchronized public state document for live control or one of the 13 attractions.",
+      "type": "object",
+      "properties": {
+        "attraction": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "view": {
+          "type": "string",
+          "enum": ["presentation", "proof", "rules", "participants", "scores", "ranking", "off"]
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "phase": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "confirmed": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "ScoreRecord": {
+      "title": "ScoreRecord",
+      "description": "Confirmed score ledger entry contributing to the official ranking.",
+      "type": "object",
+      "properties": {
+        "attraction": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "points": {
+          "type": "number"
+        },
+        "confirmed": {
+          "type": "boolean"
+        },
+        "round": {
+          "type": "number"
+        },
+        "simulation": {
+          "type": "boolean"
+        },
+        "simulationBatch": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["attraction", "participantId", "participantName", "points", "confirmed", "createdAt"]
+    },
+    "PrivateShowSecret": {
+      "title": "PrivateShowSecret",
+      "description": "Admin-only secrets such as Quiz answer keys and Artista Misterioso bank/secret.",
+      "type": "object",
+      "properties": {
+        "questionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "artistId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "artistName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "QuizPin": {
+      "title": "QuizPin",
+      "description": "Admin-managed personal access PIN per participant to prevent Quiz impersonation.",
+      "type": "object",
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "accessCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]{6,12}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["participantId", "participantName", "accessCode", "updatedAt"]
+    },
+    "QuizClaim": {
+      "title": "QuizClaim",
+      "description": "1-to-1 binding locking a participant slot to a single verified Google account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "accessCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]{6,12}$"
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "participantId", "participantName", "accessCode", "claimedAt"]
+    },
+    "QuizUserLock": {
+      "title": "QuizUserLock",
+      "description": "Reverse index locking a verified Google UID to at most one participantId.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "lockedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "participantId", "participantName", "lockedAt"]
+    },
+    "QuizResponse": {
+      "title": "QuizResponse",
+      "description": "Immutable participant answer for an active Quiz question within the 10-second window.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "answerIndex": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "questionId", "participantId", "participantName", "answerIndex", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized event administrators."
+    },
+    "/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/Participant" },
+      "description": "Public participant roster (names and optional photos, no PII)."
+    },
+    "/shows/{showId}": {
+      "schema": { "$ref": "#/entities/ShowState" },
+      "description": "Live TV control and per-attraction stage states."
+    },
+    "/scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/ScoreRecord" },
+      "description": "Confirmed score ledger used for live ranking and Grande Campeão."
+    },
+    "/private/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateShowSecret" },
+      "description": "Admin-only Quiz answer keys and Artista Misterioso secrets."
+    },
+    "/quizPins/{participantId}": {
+      "schema": { "$ref": "#/entities/QuizPin" },
+      "description": "Admin-only personal access PINs for Quiz identity verification."
+    },
+    "/quizClaims/{participantId}": {
+      "schema": { "$ref": "#/entities/QuizClaim" },
+      "description": "1-to-1 participant claim binding a participantId to one Google UID."
+    },
+    "/quizUserLocks/{uid}": {
+      "schema": { "$ref": "#/entities/QuizUserLock" },
+      "description": "Reverse 1-to-1 lock ensuring one Google UID cannot claim multiple participants."
+    },
+    "/quizResponses/{responseId}": {
+      "schema": { "$ref": "#/entities/QuizResponse" },
+      "description": "Submitted Quiz answers strictly bound to the claimant's verified session."
+    }
+  }
+}
